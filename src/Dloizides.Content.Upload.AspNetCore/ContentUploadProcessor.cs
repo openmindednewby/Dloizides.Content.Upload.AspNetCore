@@ -17,7 +17,11 @@ internal sealed class ContentUploadProcessor(
 {
   private const string ImageMediaPrefix = "image/";
 
-  public async Task<UploadOutcome> ProcessAsync(ClaimsPrincipal user, IFormFile? file, string? authorization, CancellationToken ct)
+  public Task<UploadOutcome> ProcessAsync(ClaimsPrincipal user, IFormFile? file, string? authorization, CancellationToken ct) =>
+    ProcessAsync(user, file, authorization, null, ct);
+
+  public async Task<UploadOutcome> ProcessAsync(
+      ClaimsPrincipal user, IFormFile? file, string? authorization, string? imageProfile, CancellationToken ct)
   {
     var settings = options.Value;
     var tenantId = user.FindFirst(settings.TenantClaimType)?.Value;
@@ -38,12 +42,11 @@ internal sealed class ContentUploadProcessor(
 
     var fileName = Path.ChangeExtension(Path.GetFileName(file.FileName), ImageSignature.ExtensionFor(mediaType));
     await using var content = file.OpenReadStream();
-    var uploaded = await client.UploadAsync(new ImageUpload(content, fileName, mediaType, authorization), ct);
-    if (uploaded is null)
-      return UploadOutcome.Fail(UploadFailure.UpstreamFailed, "The image could not be stored. Try again.");
-
-    logger.LogInformation("Image uploaded for tenant {TenantId}: {ContentId}", tenantId, uploaded.ContentId);
-    return UploadOutcome.Success(uploaded);
+    var upload = new ImageUpload(content, fileName, mediaType, authorization) { ImageProfile = imageProfile };
+    var outcome = await client.UploadWithOutcomeAsync(upload, ct);
+    if (outcome.IsSuccess)
+      logger.LogInformation("Image uploaded for tenant {TenantId}: {ContentId}", tenantId, outcome.Value?.ContentId);
+    return outcome;
   }
 
   private static async Task<string?> SniffAsync(IFormFile file, CancellationToken ct)

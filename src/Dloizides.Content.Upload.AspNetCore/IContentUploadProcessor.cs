@@ -11,4 +11,9 @@ public interface IContentUploadProcessor
   /// <param name="authorization">Caller's <c>Authorization</c> header, forwarded to ContentService.</param>
   /// <param name="ct">Cancellation token.</param>
   Task<UploadOutcome> ProcessAsync(ClaimsPrincipal user, IFormFile? file, string? authorization, CancellationToken ct);
+
+  /// <summary>Same checks, with an optional image profile. An implementation without profiles ignores it.</summary>
+  Task<UploadOutcome> ProcessAsync(
+      ClaimsPrincipal user, IFormFile? file, string? authorization, string? imageProfile, CancellationToken ct) =>
+    ProcessAsync(user, file, authorization, ct);
 }

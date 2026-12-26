@@ -21,4 +21,7 @@ public sealed class UploadOutcome
   public static UploadOutcome Success(ContentUploadResponse value) => new(value, UploadFailure.None, string.Empty);
 
   public static UploadOutcome Fail(UploadFailure failure, string message) => new(null, failure, message);
+
+  internal static UploadOutcome NotStored() =>
+    Fail(UploadFailure.UpstreamFailed, "The image could not be stored. Try again.");
 }
