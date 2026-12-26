@@ -66,9 +66,11 @@ var outcome = await client.UploadWithOutcomeAsync(upload, ct);
 ```
 
 `UploadWithOutcomeAsync` (1.2.0) says why an upload failed; `UploadAsync` returns `null` instead.
+Both throw when ContentService cannot be reached or the call times out, as in 1.1.0.
 The client does not check roles, size or magic bytes: the host does that before calling it.
 
 ## Publish
 
 First release: `NuGetPackages/publish-first.ps1 -Package Dloizides.Content.Upload.AspNetCore`.
-Later releases: `./publish.ps1 -Bump patch`. Commit first; the NuGet path has no dirty-tree gate.
+Later releases: set the new version in `Directory.Build.props`, commit, then run
+`./publish.ps1 -NoBump`, which publishes exactly that version. `-Bump` would raise it once more.

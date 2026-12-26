@@ -1,6 +1,6 @@
 namespace Dloizides.Content.Upload.AspNetCore;
 
-/// <summary>Result of <see cref="IContentUploadProcessor.ProcessAsync"/>: a response or a failure.</summary>
+/// <summary>Result of an <see cref="IContentUploadProcessor"/> call: a response or a failure.</summary>
 public sealed class UploadOutcome
 {
   private UploadOutcome(ContentUploadResponse? value, UploadFailure failure, string message)

@@ -43,10 +43,19 @@ internal sealed class ContentUploadProcessor(
     var fileName = Path.ChangeExtension(Path.GetFileName(file.FileName), ImageSignature.ExtensionFor(mediaType));
     await using var content = file.OpenReadStream();
     var upload = new ImageUpload(content, fileName, mediaType, authorization) { ImageProfile = imageProfile };
-    var outcome = await client.UploadWithOutcomeAsync(upload, ct);
+    var outcome = await StoreAsync(upload, ct);
     if (outcome.IsSuccess)
       logger.LogInformation("Image uploaded for tenant {TenantId}: {ContentId}", tenantId, outcome.Value?.ContentId);
     return outcome;
+  }
+
+  private async Task<UploadOutcome> StoreAsync(ImageUpload upload, CancellationToken ct)
+  {
+    if (!string.IsNullOrWhiteSpace(upload.ImageProfile))
+      return await client.UploadWithOutcomeAsync(upload, ct);
+
+    var stored = await client.UploadAsync(upload, ct);
+    return stored is null ? UploadOutcome.NotStored() : UploadOutcome.Success(stored);
   }
 
   private static async Task<string?> SniffAsync(IFormFile file, CancellationToken ct)
