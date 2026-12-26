@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
@@ -17,12 +18,21 @@ internal sealed class ContentServiceUploadClient(
 {
   public async Task<ContentUploadResponse?> UploadAsync(ImageUpload upload, CancellationToken ct)
   {
+    var outcome = await UploadWithOutcomeAsync(upload, ct);
+    return outcome.Value;
+  }
+
+  public async Task<UploadOutcome> UploadWithOutcomeAsync(ImageUpload upload, CancellationToken ct)
+  {
+    var hasProfile = !string.IsNullOrWhiteSpace(upload.ImageProfile);
     using var form = new MultipartFormDataContent();
     var file = new StreamContent(upload.Content);
     file.Headers.ContentType = new MediaTypeHeaderValue(upload.MediaType);
     form.Add(file, "File", upload.FileName);
     form.Add(new StringContent("Image"), "Category");
     form.Add(new StringContent("true"), "IsPublic");
+    if (hasProfile)
+      form.Add(new StringContent(upload.ImageProfile ?? string.Empty), "imageProfile");
 
     using var request = new HttpRequestMessage(HttpMethod.Post, options.Value.UploadPath) { Content = form };
     if (!string.IsNullOrWhiteSpace(upload.Authorization))
@@ -32,11 +42,14 @@ internal sealed class ContentServiceUploadClient(
     if (!response.IsSuccessStatusCode)
     {
       logger.LogWarning("ContentService upload returned {StatusCode}", (int)response.StatusCode);
-      return null;
+      return hasProfile && response.StatusCode == HttpStatusCode.BadRequest
+        ? UploadOutcome.Fail(UploadFailure.NotAnImage, "This is not a picture we can read.")
+        : UploadOutcome.NotStored();
     }
 
     var body = await response.Content.ReadFromJsonAsync<UpstreamBody>(ct);
-    return body is null ? null : ToResponse(body);
+    var stored = body is null ? null : ToResponse(body);
+    return stored is null ? UploadOutcome.NotStored() : UploadOutcome.Success(stored);
   }
 
   private ContentUploadResponse? ToResponse(UpstreamBody body)

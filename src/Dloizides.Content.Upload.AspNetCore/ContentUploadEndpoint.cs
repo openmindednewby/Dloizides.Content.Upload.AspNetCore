@@ -34,7 +34,9 @@ public sealed class ContentUploadEndpoint(
   public override async Task HandleAsync(ContentUploadRequest req, CancellationToken ct)
   {
     var authorization = HttpContext.Request.Headers.Authorization.ToString();
-    var outcome = await processor.ProcessAsync(User, req.File, authorization, ct);
+    var outcome = string.IsNullOrWhiteSpace(req.ImageProfile)
+      ? await processor.ProcessAsync(User, req.File, authorization, ct)
+      : await processor.ProcessAsync(User, req.File, authorization, req.ImageProfile, ct);
     if (outcome.IsSuccess)
     {
       await Send.ResponseAsync(outcome.Value!, StatusCodes.Status201Created, ct);

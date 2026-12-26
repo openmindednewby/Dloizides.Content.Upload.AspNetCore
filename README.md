@@ -12,7 +12,8 @@ uploads to, say, organizers, which ContentService's shared `admin`/`user` roles 
 | No `File` part, or an empty file | 400 |
 | File larger than `MaxBytes` (default 10 MB) | 413 |
 | Magic bytes are not PNG, JPEG, GIF or WebP, or the declared type is not `image/*` | 415 |
-| ContentService refuses or returns no URL | 502 |
+| An `imageProfile` was sent and ContentService answers 400 (1.2.0) | 415 |
+| ContentService refuses for any other reason, or returns no URL | 502 |
 | Success | 201 `{ "contentId": "...", "url": "https://..." }` |
 
 SVG is rejected on purpose (it can carry script). The file is sent upstream with the media type
@@ -47,7 +48,29 @@ defaults to `api/v1/content/{contentId}/public-download`. Unset, the upstream `u
 FastEndpoints finds `ContentUploadEndpoint` by assembly scan. A host that sets
 `o.Assemblies` explicitly must include `typeof(ContentUploadEndpoint).Assembly`.
 
+## Image profile (1.2.0)
+
+Send an optional `imageProfile`, in the query string or as a form field, to ask ContentService to
+process the image before storing it: `POST {Route}?imageProfile=Web`. The value is passed on
+unchanged; ContentService decides which profiles exist. Without it, requests and answers are the
+same as in 1.1.0.
+
+## Upload from host code
+
+`AddContentUpload` also registers `IContentUploadClient`, so a host can store an image without
+going through the endpoint. The returned URL is built from `PublicBaseUrl` in the same way.
+
+```csharp
+var upload = new ImageUpload(stream, "photo.png", "image/png", authorizationHeader) { ImageProfile = "Web" };
+var outcome = await client.UploadWithOutcomeAsync(upload, ct);
+```
+
+`UploadWithOutcomeAsync` (1.2.0) says why an upload failed; `UploadAsync` returns `null` instead.
+Both throw when ContentService cannot be reached or the call times out, as in 1.1.0.
+The client does not check roles, size or magic bytes: the host does that before calling it.
+
 ## Publish
 
 First release: `NuGetPackages/publish-first.ps1 -Package Dloizides.Content.Upload.AspNetCore`.
-Later releases: `./publish.ps1 -Bump patch`. Commit first; the NuGet path has no dirty-tree gate.
+Later releases: set the new version in `Directory.Build.props`, commit, then run
+`./publish.ps1 -NoBump`, which publishes exactly that version. `-Bump` would raise it once more.
