@@ -8,7 +8,7 @@ namespace Dloizides.Content.Upload.AspNetCore;
 /// <summary>
 /// <c>POST {Route}</c>, multipart <c>File</c>. Returns 201 with the public URL, or 400 (no file),
 /// 401, 403 (role or tenant claim missing), 413 (over the cap), 415 (not an image by magic bytes),
-/// 502 (ContentService failed). Route, roles and cap come from <see cref="ContentUploadOptions"/>.
+/// 429 (ContentService takes no more uploads for the moment), 502 (ContentService failed). Route, roles and cap come from <see cref="ContentUploadOptions"/>.
 /// </summary>
 public sealed class ContentUploadEndpoint(
     IOptions<ContentUploadOptions> options,
@@ -27,6 +27,7 @@ public sealed class ContentUploadEndpoint(
       .Produces(StatusCodes.Status403Forbidden)
       .Produces(StatusCodes.Status413PayloadTooLarge)
       .Produces(StatusCodes.Status415UnsupportedMediaType)
+      .Produces(StatusCodes.Status429TooManyRequests)
       .Produces(StatusCodes.Status502BadGateway));
     Summary(s => s.Summary = "Upload an image to ContentService and return its public URL");
   }

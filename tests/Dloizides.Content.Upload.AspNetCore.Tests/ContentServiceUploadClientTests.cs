@@ -54,6 +54,8 @@ public sealed class ContentServiceUploadClientTests : IDisposable
   [InlineData(null, HttpStatusCode.BadRequest, UploadFailure.UpstreamFailed)]
   [InlineData("Web", HttpStatusCode.Unauthorized, UploadFailure.UpstreamFailed)]
   [InlineData("Web", HttpStatusCode.ServiceUnavailable, UploadFailure.UpstreamFailed)]
+  [InlineData("Web", HttpStatusCode.TooManyRequests, UploadFailure.TooManyUploads)]
+  [InlineData(null, HttpStatusCode.TooManyRequests, UploadFailure.TooManyUploads)]
   public async Task UploadWithOutcomeAsync_WhenContentServiceRefuses_ReturnsTheMatchingFailure(
       string? imageProfile, HttpStatusCode upstream, UploadFailure expected)
   {

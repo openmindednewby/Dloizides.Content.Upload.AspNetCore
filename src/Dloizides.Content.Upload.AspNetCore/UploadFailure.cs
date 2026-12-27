@@ -9,4 +9,5 @@ public enum UploadFailure
   TooLarge,
   NotAnImage,
   UpstreamFailed,
+  TooManyUploads,
 }

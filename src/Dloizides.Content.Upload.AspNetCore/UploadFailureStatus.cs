@@ -12,6 +12,7 @@ public static class UploadFailureStatus
     UploadFailure.TooLarge => StatusCodes.Status413PayloadTooLarge,
     UploadFailure.NotAnImage => StatusCodes.Status415UnsupportedMediaType,
     UploadFailure.UpstreamFailed => StatusCodes.Status502BadGateway,
+    UploadFailure.TooManyUploads => StatusCodes.Status429TooManyRequests,
     _ => StatusCodes.Status500InternalServerError,
   };
 }
