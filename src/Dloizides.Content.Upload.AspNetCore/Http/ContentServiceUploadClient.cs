@@ -42,15 +42,20 @@ internal sealed class ContentServiceUploadClient(
     if (!response.IsSuccessStatusCode)
     {
       logger.LogWarning("ContentService upload returned {StatusCode}", (int)response.StatusCode);
-      return hasProfile && response.StatusCode == HttpStatusCode.BadRequest
-        ? UploadOutcome.Fail(UploadFailure.NotAnImage, "This is not a picture we can read.")
-        : UploadOutcome.NotStored();
+      return RefusalOf(response.StatusCode, hasProfile);
     }
 
     var body = await response.Content.ReadFromJsonAsync<UpstreamBody>(ct);
     var stored = body is null ? null : ToResponse(body);
     return stored is null ? UploadOutcome.NotStored() : UploadOutcome.Success(stored);
   }
+
+  private static UploadOutcome RefusalOf(HttpStatusCode status, bool hasProfile) => status switch
+  {
+    HttpStatusCode.TooManyRequests => UploadOutcome.Fail(UploadFailure.TooManyUploads, "Too many images at once. Try again in a minute."),
+    HttpStatusCode.BadRequest when hasProfile => UploadOutcome.Fail(UploadFailure.NotAnImage, "This is not a picture we can read."),
+    _ => UploadOutcome.NotStored(),
+  };
 
   private ContentUploadResponse? ToResponse(UpstreamBody body)
   {

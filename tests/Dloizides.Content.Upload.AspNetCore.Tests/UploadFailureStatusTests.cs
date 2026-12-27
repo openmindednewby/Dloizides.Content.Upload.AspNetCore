@@ -8,6 +8,7 @@ public class UploadFailureStatusTests
   [InlineData(UploadFailure.TooLarge, 413)]
   [InlineData(UploadFailure.NotAnImage, 415)]
   [InlineData(UploadFailure.UpstreamFailed, 502)]
+  [InlineData(UploadFailure.TooManyUploads, 429)]
   public void ToStatusCode_ForEachFailure_ReturnsDocumentedStatus(UploadFailure failure, int expected)
   {
     Assert.Equal(expected, UploadFailureStatus.ToStatusCode(failure));

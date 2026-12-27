@@ -13,6 +13,7 @@ uploads to, say, organizers, which ContentService's shared `admin`/`user` roles 
 | File larger than `MaxBytes` (default 10 MB) | 413 |
 | Magic bytes are not PNG, JPEG, GIF or WebP, or the declared type is not `image/*` | 415 |
 | An `imageProfile` was sent and ContentService answers 400 (1.2.0) | 415 |
+| An `imageProfile` was sent and ContentService answers 429, too many uploads (1.3.0) | 429 |
 | ContentService refuses for any other reason, or returns no URL | 502 |
 | Success | 201 `{ "contentId": "...", "url": "https://..." }` |
 
@@ -66,6 +67,7 @@ var outcome = await client.UploadWithOutcomeAsync(upload, ct);
 ```
 
 `UploadWithOutcomeAsync` (1.2.0) says why an upload failed; `UploadAsync` returns `null` instead.
+`UploadFailure.TooManyUploads` (1.3.0) means ContentService's upload limit is reached: wait and send it again.
 Both throw when ContentService cannot be reached or the call times out, as in 1.1.0.
 The client does not check roles, size or magic bytes: the host does that before calling it.
 
